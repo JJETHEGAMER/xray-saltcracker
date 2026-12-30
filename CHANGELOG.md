@@ -1,3 +1,8 @@
+# 1.2.0
+- Salts für 18 Struktur-Sets statt nur für vergrabene Schätze.
+- Funde anderer Strukturen werden per Knopf eingetragen.
+- Passt der Vanilla-Salt, wird das sofort gemeldet.
+
 # 1.1.0 (Minecraft 26.4)
 
 ## Behoben

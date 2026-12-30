@@ -2,14 +2,14 @@ package com.xray.saltcracker;
 
 import com.google.gson.Gson;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.core.BlockPos;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-/** Speichert Seed, Salt und gefundene Treasures in einer Datei. */
+/** Speichert Seed, Funde und Salts in einer Datei. */
 public class ConfigManager {
     private static final Gson GSON = new Gson();
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("xray_saltcracker.json");
@@ -17,9 +17,8 @@ public class ConfigManager {
 
     private static class State {
         long worldSeed;
-        Integer salt;
-        List<Integer> candidates = new ArrayList<>();
-        List<int[]> treasures = new ArrayList<>();
+        Map<String, List<int[]>> finds = new HashMap<>();
+        Map<String, List<Integer>> salts = new HashMap<>();
     }
 
     public ConfigManager(XRaySaltCracker mod) {
@@ -31,9 +30,8 @@ public class ConfigManager {
     public void save() {
         State s = new State();
         s.worldSeed = mod.getWorldSeed();
-        s.salt = mod.getStructureSalt();
-        s.candidates = mod.getPredictionEngine().getCandidates();
-        for (BlockPos p : mod.getDataCollector().getTreasures()) s.treasures.add(new int[]{p.getX(), p.getY(), p.getZ()});
+        mod.getDataCollector().all().forEach((t, l) -> s.finds.put(t.name(), l));
+        mod.getPredictionEngine().all().forEach((t, l) -> s.salts.put(t.name(), l));
         try {
             Files.writeString(file, GSON.toJson(s));
         } catch (IOException e) {
@@ -47,8 +45,10 @@ public class ConfigManager {
             State s = GSON.fromJson(Files.readString(file), State.class);
             if (s == null) return;
             mod.setWorldSeed(s.worldSeed);
-            mod.setSalt(s.salt, s.candidates);
-            for (int[] p : s.treasures) mod.getDataCollector().add(new BlockPos(p[0], p[1], p[2]));
+            s.finds.forEach((name, list) -> {
+                for (int[] c : list) mod.getDataCollector().add(StructureType.valueOf(name), c[0], c[1]);
+            });
+            s.salts.forEach((name, list) -> mod.getPredictionEngine().set(StructureType.valueOf(name), list));
         } catch (IOException | RuntimeException e) {
             XRaySaltCracker.LOGGER.error("Laden fehlgeschlagen", e);
         }

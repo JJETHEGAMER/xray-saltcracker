@@ -21,7 +21,6 @@ public class XRaySaltCracker implements ClientModInitializer {
 
     private boolean enabled = true;
     private long worldSeed = 0;
-    private Integer structureSalt = null;
 
     @Override
     public void onInitializeClient() {
@@ -37,7 +36,7 @@ public class XRaySaltCracker implements ClientModInitializer {
                 client.gui.setScreen(new XRayGui());
                 if (client.player != null) {
                     client.player.sendSystemMessage(Component.literal("[XRay] " + saltSolver.getStatus()
-                        + " | Treasures: " + dataCollector.getTreasures().size()));
+                       ));
                 }
             }
         });
@@ -50,16 +49,9 @@ public class XRaySaltCracker implements ClientModInitializer {
     public void setEnabled(boolean value) { enabled = value; }
     public long getWorldSeed() { return worldSeed; }
     public void setWorldSeed(long seed) {
-        if (seed != worldSeed) setSalt(null, java.util.List.of());
+        if (seed != worldSeed) predictionEngine.clear();
         worldSeed = seed;
-        predictionEngine.updateWorldSeed(seed);
     }
-    public Integer getStructureSalt() { return structureSalt; }
-    public void setSalt(Integer salt, java.util.List<Integer> candidates) {
-        structureSalt = salt;
-        predictionEngine.setCandidates(candidates);
-    }
-
     public DataCollector getDataCollector() { return dataCollector; }
     public SaltSolver getSaltSolver() { return saltSolver; }
     public PredictionEngine getPredictionEngine() { return predictionEngine; }

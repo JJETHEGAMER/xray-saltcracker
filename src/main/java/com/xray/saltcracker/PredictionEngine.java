@@ -3,24 +3,38 @@ package com.xray.saltcracker;
 import net.minecraft.core.BlockPos;
 import java.util.*;
 
-/** Berechnet Treasure-Kandidaten (RNG-Treffer; der Biom-Check fehlt). */
+/** Gefundene Salts je Struktur und die daraus berechneten Positionen. */
 public class PredictionEngine {
-    private long worldSeed = 0;
-    private List<Integer> salts = List.of();
+    private final Map<StructureType, List<Integer>> salts = new EnumMap<>(StructureType.class);
 
-    public void updateWorldSeed(long seed) { worldSeed = seed; }
-    public void setCandidates(List<Integer> candidates) { salts = List.copyOf(candidates); }
-    public List<Integer> getCandidates() { return salts; }
+    public void set(StructureType type, List<Integer> candidates) { salts.put(type, List.copyOf(candidates)); }
+    public void remove(StructureType type) { salts.remove(type); }
+    public void clear() { salts.clear(); }
+    public Map<StructureType, List<Integer>> all() { return salts; }
 
-    public List<BlockPos> nearestTreasures(BlockPos player, int count) {
+    public List<BlockPos> nearest(StructureType type, long seed, BlockPos player, int count) {
         List<BlockPos> found = new ArrayList<>();
-        if (salts.isEmpty()) return found;
+        List<Integer> c = salts.get(type);
+        if (c == null || c.isEmpty()) return found;
         int cx = player.getX() >> 4, cz = player.getZ() >> 4;
-        for (int x = cx - 64; x <= cx + 64; x++) {
-            for (int z = cz - 64; z <= cz + 64; z++) {
-                long base = BuriedTreasure.base(worldSeed, x, z);
-                if (salts.stream().allMatch(s -> BuriedTreasure.roll(base, s))) {
-                    found.add(new BlockPos(x * 16 + 9, player.getY(), z * 16 + 9));
+        if (type == StructureType.TREASURE) {
+            for (int x = cx - 64; x <= cx + 64; x++) {
+                for (int z = cz - 64; z <= cz + 64; z++) {
+                    long[] o = type.observe(seed, x, z);
+                    if (c.stream().allMatch(s -> type.matches(o, s))) {
+                        found.add(new BlockPos(x * 16 + 9, player.getY(), z * 16 + 9));
+                    }
+                }
+            }
+        } else {
+            int rx = Math.floorDiv(cx, type.spacing), rz = Math.floorDiv(cz, type.spacing);
+            for (int x = rx - 4; x <= rx + 4; x++) {
+                for (int z = rz - 4; z <= rz + 4; z++) {
+                    int[] first = type.start(seed, c.get(0), x, z);
+                    int fx = x, fz = z;
+                    if (c.stream().allMatch(s -> Arrays.equals(first, type.start(seed, s, fx, fz)))) {
+                        found.add(new BlockPos(first[0] * 16 + 8, player.getY(), first[1] * 16 + 8));
+                    }
                 }
             }
         }
