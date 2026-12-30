@@ -67,7 +67,7 @@ public class DataCollector {
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             if (be instanceof ChestBlockEntity) {
                 BlockPos pos = be.getPos();
-                if (pos.getY() < 60) { 
+                if (BuriedTreasure.isTreasurePosition(pos.getX(), pos.getZ())) {
                      addData("structure_buried_treasure", pos);
                 }
             }

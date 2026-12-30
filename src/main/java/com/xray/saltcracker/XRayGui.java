@@ -173,9 +173,9 @@ public class XRayGui extends Screen {
     private void startStructureSolving() {
         DataCollector collector = mod.getDataCollector();
         List<DataCollector.DataPoint> treasureData = 
-            collector.getDataPointsByType("buried_treasure");
+            collector.getDataPointsByType("structure_buried_treasure");
         
-        if (treasureData.size() < 5) {
+        if (treasureData.size() < SaltSolver.MIN_TREASURES) {
             XRaySaltCracker.LOGGER.warn("Zu wenig Buried Treasures gefunden: " + treasureData.size());
             return;
         }
@@ -190,6 +190,13 @@ public class XRayGui extends Screen {
             (salt, confidence) -> {
                 mod.setStructureSalt(salt);
                 structureSaltField.setText(String.valueOf(salt));
+                mod.getPredictionEngine().setCandidates(mod.getSaltSolver().getCandidates());
+                var player = MinecraftClient.getInstance().player;
+                if (player != null) {
+                    for (var p : mod.getPredictionEngine().nearestTreasures(player.getBlockPos(), 5)) {
+                        player.sendMessage(Text.of("[XRay] Kandidat: X " + p.getX() + " Z " + p.getZ()), false);
+                    }
+                }
                 XRaySaltCracker.LOGGER.info("Structure Salt: " + salt + " (Konfidenz: " + confidence + ")");
             }
         );
