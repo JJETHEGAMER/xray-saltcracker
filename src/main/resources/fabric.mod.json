@@ -1,34 +1,18 @@
 {
   "schemaVersion": 1,
   "id": "xray_saltcracker",
-  "version": "1.0.1",
+  "version": "${version}",
   "name": "XRay Salt Cracker",
-  "description": "Advanced XRay mod that cracks server salts to predict all structures and ores",
-  "authors": [
-    "JJE"
-  ],
-  "contact": {
-    "homepage": "https://github.com/justinjje/xray-saltcracker",
-    "sources": "https://github.com/justinjje/xray-saltcracker"
-  },
+  "description": "Cracks the buried treasure salt from a known world seed",
+  "authors": ["JJE"],
+  "contact": { "sources": "https://github.com/JJETHEGAMER/xray-saltcracker" },
   "license": "MIT",
-  "icon": "assets/xray_saltcracker/icon.png",
   "environment": "client",
-  "entrypoints": {
-    "client": [
-      "com.xray.saltcracker.XRaySaltCracker"
-    ]
-  },
-  "mixins": [
-    "xray_saltcracker.mixins.json"
-  ],
+  "entrypoints": { "client": ["com.xray.saltcracker.XRaySaltCracker"] },
   "depends": {
-    "fabricloader": ">=0.15.0",
+    "fabricloader": ">=0.20.1",
     "fabric-api": "*",
-    "minecraft": ">=1.21",
-    "java": ">=21"
-  },
-  "suggests": {
-    "another-mod": "*"
+    "minecraft": "~26.4",
+    "java": ">=25"
   }
 }

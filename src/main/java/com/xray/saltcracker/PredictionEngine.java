@@ -1,6 +1,6 @@
 package com.xray.saltcracker;
 
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 import java.util.*;
 
 /** Berechnet Treasure-Kandidaten (RNG-Treffer; der Biom-Check fehlt). */
@@ -9,10 +9,8 @@ public class PredictionEngine {
     private List<Integer> salts = List.of();
 
     public void updateWorldSeed(long seed) { worldSeed = seed; }
-    public void updateStructureSalt(Long salt) { salts = salt == null ? List.of() : List.of(salt.intValue()); }
     public void setCandidates(List<Integer> candidates) { salts = List.copyOf(candidates); }
-    public void updateOreSalt(Long salt) { /* Erze werden nicht unterstützt */ }
-    public void clearPredictions() { salts = List.of(); }
+    public List<Integer> getCandidates() { return salts; }
 
     public List<BlockPos> nearestTreasures(BlockPos player, int count) {
         List<BlockPos> found = new ArrayList<>();
@@ -26,7 +24,7 @@ public class PredictionEngine {
                 }
             }
         }
-        found.sort(Comparator.comparingDouble(p -> p.getSquaredDistance(player)));
+        found.sort(Comparator.comparingDouble(p -> p.distSqr(player)));
         return found.subList(0, Math.min(count, found.size()));
     }
 }

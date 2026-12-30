@@ -1,5 +1,6 @@
 package com.xray.saltcracker;
 
+import net.minecraft.core.BlockPos;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -22,10 +23,10 @@ public class SaltSolver {
         void onSaltFound(long salt, double confidence);
     }
 
-    public void solveStructureSalt(long worldSeed, List<DataCollector.DataPoint> data, SaltFoundCallback callback) {
+    public void solveStructureSalt(long worldSeed, List<BlockPos> data, SaltFoundCallback callback) {
         long[] bases = data.stream()
-            .filter(d -> BuriedTreasure.isTreasurePosition(d.pos.getX(), d.pos.getZ()))
-            .mapToLong(d -> BuriedTreasure.base(worldSeed, d.chunkPos.x, d.chunkPos.z))
+            .filter(p -> BuriedTreasure.isTreasurePosition(p.getX(), p.getZ()))
+            .mapToLong(p -> BuriedTreasure.base(worldSeed, p.getX() >> 4, p.getZ() >> 4))
             .distinct().toArray();
         if (bases.length < MIN_TREASURES) {
             status = "Zu wenig Treasures: " + bases.length + "/" + MIN_TREASURES;

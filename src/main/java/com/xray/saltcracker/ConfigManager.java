@@ -1,166 +1,56 @@
 package com.xray.saltcracker;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
-
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import net.minecraft.core.BlockPos;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
 
+/** Speichert Seed, Salt und gefundene Treasures in einer Datei. */
 public class ConfigManager {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private final File configFile;
-    private final File dataFile;
+    private static final Gson GSON = new Gson();
+    private final Path file = FabricLoader.getInstance().getConfigDir().resolve("xray_saltcracker.json");
+    private final XRaySaltCracker mod;
 
-    public ConfigManager() {
-        File configDir = FabricLoader.getInstance().getConfigDir().resolve("xray_saltcracker").toFile();
-        if (!configDir.exists()) configDir.mkdirs();
-        
-        configFile = new File(configDir, "config.json");
-        dataFile = new File(configDir, "data.json");
-        
-        // Erst Config laden (für Toggles/Seed), dann Daten
-        loadConfig();
-        loadData();
-        
-        // Auto-Save Hook beim Beenden
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            saveConfig();
-            saveData();
-        }));
-    }
-    
-    // --- Daten-Strukturen für JSON ---
-    
-    private static class SavedDataPoint {
-        String type;
-        int x, y, z;
-        long timestamp;
-        boolean validated;
-        
-        SavedDataPoint() {}
-        SavedDataPoint(DataCollector.DataPoint dp) {
-            this.type = dp.type;
-            this.x = dp.pos.getX();
-            this.y = dp.pos.getY();
-            this.z = dp.pos.getZ();
-            this.timestamp = dp.timestamp;
-            this.validated = dp.validated;
-        }
-    }
-    
-    private static class ConfigData {
+    private static class State {
         long worldSeed;
-        Long structureSalt;
-        Long oreSalt;
-        // Speichert welche Features an/aus sind
-        Map<String, Boolean> featureToggles = new HashMap<>();
-        // Speichert die Farben (als Integer)
-        Map<String, Integer> featureColors = new HashMap<>();
+        Integer salt;
+        List<Integer> candidates = new ArrayList<>();
+        List<int[]> treasures = new ArrayList<>();
     }
 
-    // --- Speichern ---
-
-    public void saveData() {
-        DataCollector collector = XRaySaltCracker.getInstance().getDataCollector();
-        if (collector == null) return;
-        
-        List<SavedDataPoint> toSave = new ArrayList<>();
-        for (List<DataCollector.DataPoint> list : collector.getAllData().values()) {
-            for (DataCollector.DataPoint dp : list) {
-                toSave.add(new SavedDataPoint(dp));
-            }
-        }
-        
-        try (FileWriter writer = new FileWriter(dataFile)) {
-            GSON.toJson(toSave, writer);
-        } catch (IOException e) {
-            XRaySaltCracker.LOGGER.error("Fehler beim Speichern der Daten", e);
-        }
+    public ConfigManager(XRaySaltCracker mod) {
+        this.mod = mod;
+        load();
+        Runtime.getRuntime().addShutdownHook(new Thread(this::save));
     }
-    
-    public void saveConfig() {
-        XRaySaltCracker mod = XRaySaltCracker.getInstance();
-        ESPRenderer renderer = mod.getESPRenderer();
-        
-        ConfigData config = new ConfigData();
-        config.worldSeed = mod.getWorldSeed();
-        config.structureSalt = mod.getStructureSalt();
-        config.oreSalt = mod.getOreSalt();
-        
-        // Toggles und Farben aus dem Renderer holen
-        if (renderer != null) {
-            // Wir iterieren über bekannte Features (hardcoded list oder via Reflection, hier vereinfacht)
-            String[] features = {
-                "Buried Treasure", "Diamond Ore", "Gold Ore", "Iron Ore", 
-                "Emerald Ore", "Desert Pyramid", "Jungle Temple"
-            };
-            
-            for (String f : features) {
-                config.featureToggles.put(f, renderer.isFeatureEnabled(f));
-                // Farben holen ist im aktuellen Renderer noch nicht public exposed, 
-                // aber wir speichern die Toggles, das ist das Wichtigste.
-            }
-        }
-        
-        try (FileWriter writer = new FileWriter(configFile)) {
-            GSON.toJson(config, writer);
+
+    public void save() {
+        State s = new State();
+        s.worldSeed = mod.getWorldSeed();
+        s.salt = mod.getStructureSalt();
+        s.candidates = mod.getPredictionEngine().getCandidates();
+        for (BlockPos p : mod.getDataCollector().getTreasures()) s.treasures.add(new int[]{p.getX(), p.getY(), p.getZ()});
+        try {
+            Files.writeString(file, GSON.toJson(s));
         } catch (IOException e) {
-            XRaySaltCracker.LOGGER.error("Fehler beim Speichern der Config", e);
+            XRaySaltCracker.LOGGER.error("Speichern fehlgeschlagen", e);
         }
     }
 
-    // --- Laden ---
-
-    private void loadData() {
-        if (!dataFile.exists()) return;
-        
-        try (FileReader reader = new FileReader(dataFile)) {
-            SavedDataPoint[] loaded = GSON.fromJson(reader, SavedDataPoint[].class);
-            if (loaded == null) return;
-            
-            DataCollector collector = XRaySaltCracker.getInstance().getDataCollector();
-            if (collector != null) {
-                int count = 0;
-                for (SavedDataPoint sdp : loaded) {
-                    collector.addManualEntry(sdp.type, "", sdp.x, sdp.y, sdp.z);
-                    count++;
-                }
-                XRaySaltCracker.LOGGER.info(count + " Datenpunkte geladen.");
-            }
-        } catch (IOException e) {
-            XRaySaltCracker.LOGGER.error("Fehler beim Laden der Daten", e);
-        }
-    }
-
-    private void loadConfig() {
-        if (!configFile.exists()) return;
-        
-        try (FileReader reader = new FileReader(configFile)) {
-            ConfigData config = GSON.fromJson(reader, ConfigData.class);
-            if (config == null) return;
-            
-            XRaySaltCracker mod = XRaySaltCracker.getInstance();
-            if (config.worldSeed != 0) mod.setWorldSeed(config.worldSeed);
-            if (config.structureSalt != null) mod.setStructureSalt(config.structureSalt);
-            if (config.oreSalt != null) mod.setOreSalt(config.oreSalt);
-            
-            // Toggles wiederherstellen
-            ESPRenderer renderer = mod.getESPRenderer();
-            if (renderer != null && config.featureToggles != null) {
-                for (Map.Entry<String, Boolean> entry : config.featureToggles.entrySet()) {
-                    renderer.setFeatureEnabled(entry.getKey(), entry.getValue());
-                }
-            }
-            
-        } catch (IOException e) {
-            XRaySaltCracker.LOGGER.error("Fehler beim Laden der Config", e);
+    private void load() {
+        if (!Files.exists(file)) return;
+        try {
+            State s = GSON.fromJson(Files.readString(file), State.class);
+            if (s == null) return;
+            mod.setWorldSeed(s.worldSeed);
+            mod.setSalt(s.salt, s.candidates);
+            for (int[] p : s.treasures) mod.getDataCollector().add(new BlockPos(p[0], p[1], p[2]));
+        } catch (IOException | RuntimeException e) {
+            XRaySaltCracker.LOGGER.error("Laden fehlgeschlagen", e);
         }
     }
 }
