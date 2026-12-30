@@ -6,7 +6,7 @@
 
 An advanced Minecraft Fabric mod that reverse-engineers server salts to **predict all structures and ores**.
 
-> **Note for LiquidLauncher / 1.21.11 aka 1.21.8 Users:** This version includes special compatibility fixes (Direct Input & Safe Rendering) to work with custom clients like LiquidBounce on Minecraft 1.21.11.
+> **Note for LiquidLauncher / 26.4 Users:** This version includes special compatibility fixes (Direct Input & Safe Rendering) to work with custom clients like LiquidBounce on Minecraft 26.4.
 
 ## ⚠️ WARNING
 
@@ -42,9 +42,9 @@ This mod is a **cheat tool** and will lead to a **permanent ban** on most public
 
 ### Prerequisites:
 
-* Minecraft 1.21+ (Compatible with 1.21.11 / LiquidLauncher)
-* Fabric Loader 0.16.0+
-* Fabric API
+* Minecraft 26.4 (Compatible with 26.4 / LiquidLauncher)
+* Fabric Loader x
+* Fabric API x
 * Java 21+
 
 ### Steps:
@@ -264,7 +264,7 @@ A: Theoretically yes, but **HIGH RISK**. Watchdog is very sensitive.
 A: No, this is for world generation (seeds/ores) only.
 
 **Q: Why is ESP disabled?**
-A: To ensure compatibility with LiquidLauncher 1.21.11, which crashes with standard Fabric rendering events. The mod logic still works perfectly.
+A: To ensure compatibility with LiquidLauncher 26.4, which crashes with standard Fabric rendering events. The mod logic still works perfectly.
 
 ---
 
@@ -285,7 +285,7 @@ MIT License - Use at your own risk.
 
 Eine fortgeschrittene Minecraft Fabric-Mod, die Server-Salts crackt und **alle Strukturen und Erze vorhersagt**.
 
-> **Hinweis für LiquidLauncher / 1.21.11 aka 1.21.8 Benutzer:** Diese Version enthält spezielle Kompatibilitätskorrekturen (Direct Input & Safe Rendering), um die Verwendung mit benutzerdefinierten Clients wie LiquidBounce unter Minecraft 1.21.11 zu ermöglichen.
+> **Hinweis für LiquidLauncher / 26.4 Benutzer:** Diese Version enthält spezielle Kompatibilitätskorrekturen (Direct Input & Safe Rendering), um die Verwendung mit benutzerdefinierten Clients wie LiquidBounce unter Minecraft 26.4 zu ermöglichen.
 
 ## ⚠️ WARNUNG
 
@@ -318,9 +318,9 @@ Diese Mod ist ein **Cheat-Tool** und wird auf den meisten Servern zu einem **per
 ## 📦 Installation
 
 ### Voraussetzungen:
-- Minecraft 1.21.8
-- Fabric Loader 0.16.0+
-- Fabric API 0.136.1+1.21.8+
+- Minecraft 26.4
+- Fabric Loader x
+- Fabric API x
 - Java 21+
 
 ### Schritte:
@@ -574,7 +574,7 @@ A: Structure Salt: 10-60 Min | Ore Salt: 1-24 Stunden (abhängig von CPU)
 **Q: Brauche ich den exakten World Seed?**
 A: **JA!** Ohne korrekten Seed funktioniert nichts.
 
-**Q: Funktioniert das in 1.19/1.21?**
+**Q: Funktioniert das in 26.4**
 A: Code müsste angepasst werden (andere Worldgen-Algorithmen).
 
 ---
